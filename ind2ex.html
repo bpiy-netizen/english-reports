@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Skills Progress - Professional Report</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    * { font-family: 'Outfit', sans-serif; }
+    
+    /* خلفية التقرير الأصلية */
+    body { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    /* أنيميشن حركة البارات عند التحميل */
+    @keyframes growBar { from { width: 0; } }
+    .skill-bar { 
+      animation: growBar 1.5s cubic-bezier(0.1, 0, 0.3, 1) forwards;
+      height: 100%;
+      border-radius: 9999px;
+    }
+
+    /* إخفاء لوحة التحكم عند الطباعة ليبقى التقرير نظيفاً */
+    @media print { 
+      .no-print { display: none !important; } 
+      body { background: white !important; padding: 0; }
+      .report-card { box-shadow: none !important; border: 1px solid #eee; }
+    }
+
+    .report-card {
+      background: white;
+      border-radius: 2rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="no-print max-w-4xl mx-auto mb-8 bg-white/20 backdrop-blur-md p-6 rounded-3xl border border-white/30 text-white shadow-xl">
+    <div class="flex flex-col md:flex-row items-end gap-4">
+      <div class="flex-1 w-full">
+        <label class="block text-sm font-bold mb-2">1. الصق رابط الـ CSV من Google Sheets:</label>
+        <input type="text" id="csvUrl" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" 
+               class="w-full p-3 rounded-xl text-gray-800 focus:ring-2 focus:ring-purple-400 outline-none shadow-inner">
+      </div>
+      <button onclick="fetchData()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-bold transition-all shadow-lg active:scale-95">
+        تحديث البيانات 🔄
+      </button>
+    </div>
+
+    <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-bold mb-2">2. اختر الطالب لعرض تقريره:</label>
+        <select id="studentSelect" onchange="renderStudent()" class="w-full p-3 rounded-xl text-gray-800 font-bold shadow-md">
+          <option value="">-- يرجى تحديث البيانات أولاً --</option>
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button onclick="window.print()" class="w-full bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-xl font-bold transition-all shadow-lg flex items-center justify-center gap-2">
+          <span>🖨️</span> حفظ التقرير كـ PDF لإرساله للطالب
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main id="captureArea" class="max-w-4xl mx-auto opacity-0 transition-opacity duration-1000">
+    
+    <header class="text-center mb-8">
+      <div class="inline-flex items-center gap-3 bg-white/20 backdrop-blur-sm rounded-full px-6 py-2 mb-4 text-white">
+        <span class="text-xl">📚</span> <span class="font-medium">English Learning Journey</span>
+      </div>
+      <h1 class="text-4xl md:text-5xl font-bold text-white mb-2 drop-shadow-lg">
+        <span id="disp-title-name">Student</span>'s English Progress
+      </h1>
+      <p class="text-white/80 text-lg font-light" id="disp-date">February 2, 2025 → Present</p>
+    </header>
+
+    <div class="report-card p-8 mb-8 flex flex-col md:flex-row items-center gap-8">
+      <div class="w-28 h-28 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-5xl shadow-2xl ring-4 ring-purple-100">
+        👨‍🎓
+      </div>
+      <div class="text-center md:text-left">
+        <h2 id="disp-name" class="text-3xl md:text-4xl font-bold text-gray-800 mb-1">Student Name</h2>
+        <p class="text-gray-500 text-lg">English Language Student</p>
+        <div class="mt-3">
+          <span class="inline-flex items-center gap-2 bg-green-100 text-green-700 px-4 py-1.5 rounded-full text-sm font-bold animate-pulse">
+            🌟 Making Great Progress!
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-card p-8 md:p-10">
+      <h3 class="text-2xl font-bold text-gray-800 mb-8 flex items-center gap-3 border-b pb-4">
+        <span>📊</span> Skills Development Overview
+      </h3>
+
+      <div class="space-y-8" id="skills-list">
+        <div class="skill-container">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3"><span class="text-2xl">📖</span> <span class="font-bold text-gray-700 text-lg">Reading</span></div>
+            <div class="text-indigo-600 font-black text-xl" id="val-r">0%</div>
+          </div>
+          <div class="h-5 bg-gray-100 rounded-full overflow-hidden shadow-inner">
+            <div id="bar-r" class="skill-bar bg-gradient-to-r from-indigo-400 to-indigo-600" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="skill-container">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3"><span class="text-2xl">✍️</span> <span class="font-bold text-gray-700 text-lg">Writing</span></div>
+            <div class="text-purple-600 font-black text-xl" id="val-w">0%</div>
+          </div>
+          <div class="h-5 bg-gray-100 rounded-full overflow-hidden shadow-inner">
+            <div id="bar-w" class="skill-bar bg-gradient-to-r from-purple-400 to-purple-600" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="skill-container">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3"><span class="text-2xl">🎧</span> <span class="font-bold text-gray-700 text-lg">Listening</span></div>
+            <div class="text-pink-600 font-black text-xl" id="val-l">0%</div>
+          </div>
+          <div class="h-5 bg-gray-100 rounded-full overflow-hidden shadow-inner">
+            <div id="bar-l" class="skill-bar bg-gradient-to-r from-pink-400 to-pink-600" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="skill-container">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3"><span class="text-2xl">🗣️</span> <span class="font-bold text-gray-700 text-lg">Speaking</span></div>
+            <div class="text-orange-600 font-black text-xl" id="val-s">0%</div>
+          </div>
+          <div class="h-5 bg-gray-100 rounded-full overflow-hidden shadow-inner">
+            <div id="bar-s" class="skill-bar bg-gradient-to-r from-orange-400 to-orange-600" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-12 p-6 bg-indigo-50 rounded-2xl border-l-4 border-indigo-500 italic text-indigo-800">
+        "Language is not just a skill, it's a window to the world. Keep practicing!"
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let studentData = [];
+
+    // وظيفة جلب البيانات من Google Sheets
+    async function fetchData() {
+      const url = document.getElementById('csvUrl').value;
+      if (!url.includes('csv')) {
+        alert("تنبيه: يرجى التأكد من اختيار بصيغة Comma-separated values (.csv) عند النشر من جوجل شيتس.");
+        return;
+      }
+
+      try {
+        const response = await fetch(url);
+        const data = await response.text();
+        const rows = data.split('\n').slice(1); // تجاهل العنوان
+        
+        studentData = rows.map(row => {
+          const cols = row.split(',');
+          return {
+            name: cols[0],
+            reading: cols[1],
+            writing: cols[2],
+            listening: cols[3],
+            speaking: cols[4],
+            date: cols[5]
+          };
+        }).filter(s => s.name);
+
+        const select = document.getElementById('studentSelect');
+        select.innerHTML = '<option value="">-- اختر الطالب الآن --</option>';
+        studentData.forEach((s, index) => {
+          let opt = document.createElement('option');
+          opt.value = index;
+          opt.innerHTML = s.name;
+          select.appendChild(opt);
+        });
+        alert("✅ تم تحديث قائمة الطلاب بنجاح!");
+      } catch (error) {
+        alert("❌ فشل في جلب البيانات. تأكد من أن الرابط صحيح ومنشور للعامة.");
+      }
+    }
+
+    // وظيفة عرض بيانات الطالب المختارة
+    function renderStudent() {
+      const index = document.getElementById('studentSelect').value;
+      if (index === "") return;
+
+      const s = studentData[index];
+      const area = document.getElementById('captureArea');
+      
+      // إظهار التقرير
+      area.style.opacity = 1;
+
+      // تحديث النصوص
+      document.getElementById('disp-title-name').innerText = s.name;
+      document.getElementById('disp-name').innerText = s.name;
+      document.getElementById('disp-date').innerText = s.date || "Progress Report 2025";
+
+      // تحديث البارات والنسب مع إعادة تشغيل الأنيميشن
+      const update = (valId, barId, value) => {
+        const valEl = document.getElementById(valId);
+        const barEl = document.getElementById(barId);
+        
+        valEl.innerText = value.trim() + "%";
+        barEl.style.width = '0%'; // إعادة تصفير
+        setTimeout(() => {
+          barEl.style.width = value.trim() + "%";
+        }, 100);
+      };
+
+      update('val-r', 'bar-r', s.reading);
+      update('val-w', 'bar-w', s.writing);
+      update('val-l', 'bar-l', s.listening);
+      update('val-s', 'bar-s', s.speaking);
+    }
+  </script>
+</body>
+</html>
